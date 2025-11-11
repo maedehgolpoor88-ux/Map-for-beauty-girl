@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مکان‌هایی که با تو زندگی رو حس کردم</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; 
+            height: 100vh;
+        }
+
+        #map {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* ************************************** */
+        /* استایل‌های سفارشی برای پاپ‌آپ و Modal */
+        /* ************************************** */
+        
+        .leaflet-container {
+            font-family: 'Vazirmatn', sans-serif !important;
+        }
+
+        .custom-popup .leaflet-popup-content-wrapper {
+            border-radius: 10px;
+            padding: 0; 
+            background-color: #fff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .memory-card {
+            padding: 15px;
+            text-align: center;
+        }
+
+        .memory-card .card-title {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 18px;
+            color: #c0392b; 
+        }
+
+        .popup-image {
+            width: 100%;
+            max-height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer; 
+            margin-bottom: 5px;
+            border: 2px solid #e74c3c;
+            transition: transform 0.2s;
+        }
+        
+        .popup-image:hover {
+            transform: scale(1.02);
+        }
+
+        .no-image-msg {
+            color: #e67e22; 
+            font-size: 14px;
+            font-weight: normal;
+        }
+
+        .click-to-view {
+            font-size: 12px;
+            color: #3498db; 
+            font-weight: normal;
+            margin-bottom: 0;
+        }
+
+        /* Modal و گالری */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 10000; 
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto; 
+            background-color: rgba(0, 0, 0, 0.9); 
+            -webkit-backdrop-filter: blur(5px);
+            backdrop-filter: blur(5px);
+            text-align: center;
+        }
+
+        .modal-content {
+            margin: auto;
+            display: block;
+            width: 90%;
+            max-width: 700px;
+            max-height: 80vh; 
+            object-fit: contain; 
+            animation-name: zoom;
+            animation-duration: 0.6s;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+        }
+        
+        .gallery-container {
+            position: relative;
+            max-width: 700px;
+            margin: 10% auto;
+        }
+
+        .prev, .next {
+            cursor: pointer;
+            position: absolute;
+            top: 50%;
+            width: auto;
+            padding: 16px;
+            margin-top: -50px;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+            transition: 0.6s ease;
+            border-radius: 0 3px 3px 0;
+            user-select: none;
+            background-color: rgba(0,0,0,0.4);
+            z-index: 10002; 
+        }
+
+        .next {
+            right: 0;
+            border-radius: 3px 0 0 3px;
+        }
+
+        .prev {
+            left: 0;
+            border-radius: 0 3px 3px 0;
+        }
+
+        .prev:hover, .next:hover {
+            background-color: rgba(0,0,0,0.8);
+        }
+
+        .caption {
+            color: #f2f2f2;
+            font-size: 17px;
+            padding: 8px 12px;
+            position: absolute;
+            bottom: -40px;
+            width: 100%;
+            text-align: center;
+            background-color: rgba(0, 0, 0, 0.4);
+            border-radius: 0 0 10px 10px;
+        }
+
+        .counter {
+            color: #f2f2f2;
+            font-size: 14px;
+            padding: 8px 12px;
+            position: absolute;
+            top: 0;
+            right: 0;
+            background-color: rgba(0, 0, 0, 0.4);
+            border-radius: 0 10px 0 10px;
+        }
+
+        .close {
+            position: absolute;
+            top: 15px; 
+            left: 35px; 
+            right: auto; 
+            color: #f1f1f1;
+            font-size: 40px;
+            font-weight: bold;
+            transition: 0.3s;
+            cursor: pointer;
+            z-index: 10003;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #bbb;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        @keyframes zoom {
+            from {transform: scale(0.1)} 
+            to {transform: scale(1)}
+        }
+
+        /* استایل برای دکمه موزیک - کاملا مشکی و آیکون سفید */
+        #music-toggle-btn {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #000000; /* رنگ مشکی */
+            color: white; /* رنگ آیکون سفید */
+            border: none;
+            border-radius: 50%; 
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+            z-index: 9999; 
+            transition: background-color 0.3s;
+        }
+        
+        /* 👈 تغییر رنگ آیکون به سفید */
+        #music-toggle-btn #music-icon {
+            color: white; 
+        }
+
+        #music-toggle-btn:hover {
+            background-color: #333333; 
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <div id="imageModal" class="modal">
+        <span class="close" onclick="closeModal()">×</span>
+        <div class="gallery-container">
+            <img class="modal-content" id="modalImage" onclick="closeModal()"> 
+            
+            <a class="prev" onclick="plusSlides(-1)">❮</a>
+            <a class="next" onclick="plusSlides(1)">❯</a>
+            
+            <div id="caption" class="caption"></div>
+            <div id="slideCounter" class="counter"></div>
+        </div>
+    </div>
+
+    
+    <audio id="background-music" loop volume="0.3">
+        <source src="https://github.com/maedehgolpoor88-ux/My-map/raw/refs/heads/main/2_5445146957909590592.mp3" type="audio/mpeg">
+        مرورگر شما از عنصر صوتی پشتیبانی نمی‌کند.
+    </audio>
+
+    
+    <button id="music-toggle-btn">
+        <span id="music-icon">▶</span>
+    </button>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+    // تنظیمات اولیه نقشه
+    var map = L.map('map').setView([37.278485, 49.585524], 14);
+
+    // افزودن لایه‌ی نقشه (Tile Layer) - سبک روشن
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors | Created with love'
+    }).addTo(map);
+
+    // **************************************
+    // توابع کمکی برای آیکون‌های سفارشی رنگی
+    // **************************************
+
+    // آیکون اصلی (قرمز) - برای گلستان و صبحونه
+    const defaultIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+    
+    // آیکون برای "مکانی مثل خونه‌ی ما" و "هیجان بیشتر با تو ۲" (آبی)
+    const homeIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png', 
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+    // آیکون شقایق و معلم/سعدی (سبز)
+    const shaghayeghIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    }); 
+
+    // آیکون درس و آرامش (نارنجی)
+    const darsIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-orange.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    }); 
+    
+    // آیکون زرد (برای بازار روز و هیجان بیشتر با تو ۱)
+    const yellowIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-yellow.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+    
+    // آیکون بنفش (برای پاییز)
+    const violetIcon = L.icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-violet.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
+
+
+    // **************************************
+    // دیتا مارکرها (با لینک‌های به‌روزرسانی شده)
+    // **************************************
+    const places = [
+        {
+            coords: [37.2743799, 49.5808227],
+            text: "مکانی مثل خونه‌‌ی ما",
+            imageLinks: [ 
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073133_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073133_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073204_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073400_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073415_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073500_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073514_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073523_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073536_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073545_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073556_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073605_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073620_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073640_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073659_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073744_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073804_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073821_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073903_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073913_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_073941_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_074002_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_074013_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_074022_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_074030_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251105_074038_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251109_231438_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251109_231432_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Arkak/main/Screenshot_20251109_230302_Gallery.jpg"
+            ] 
+        },
+        {
+            coords: [37.2827621, 49.6086681],
+            text: "روزایی که کلش از آرامش بود",
+            iconColor: 'orange',
+            imageLinks: [
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231351_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231339_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231256_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231221_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231207_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231158_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231146_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231133_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231126_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_231058_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230922_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230853_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230830_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230810_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230750_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230714_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230528_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230520_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230422_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/HOUSE-/main/Screenshot_20251109_230023_Gallery.jpg"
+            ]
+        },
+        {
+            coords: [37.2836040, 49.5827174],
+            text: "بازار روز، اکثرا شبا",
+            iconColor: 'yellow',
+            imageLinks: [ 
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_022720_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021549_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021537_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021525_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021514_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021505_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021455_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021205_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021153_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021147_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021133_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021102_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Bazar-roz/main/Screenshot_20251111_021052_Gallery.jpg"
+            ] 
+        },
+        {
+            coords: [37.2774618, 49.5751214],
+            text: "من ،تو، گلستان و سوخاری",
+            iconColor: 'red',
+            imageLinks: [
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001455_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001441_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001249_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001240_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001227_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001220_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001156_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_001033_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_000838_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_000825_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_000806_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_005357_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_005342_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_005319_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_230337_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Golestan/main/Screenshot_20251109_230445_Gallery.jpg"
+            ]
+        },
+        {
+            coords: [37.2614273, 49.5898886],
+            text: "اردیبهشت؛ شقایق",
+            iconColor: 'green',
+            imageLinks: [ 
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/My-map/refs/heads/main/Sh8.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/My-map/refs/heads/main/Screenshot_20251105_000311_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/My-map/refs/heads/main/Screenshot_20251105_000302_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/My-map/refs/heads/main/Screenshot_20251105_000248_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/My-map/refs/heads/main/Screenshot_20251105_000230_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/My-map/refs/heads/main/Screenshot_20251105_000203_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/My-map/refs/heads/main/Screenshot_20251105_001728_Gallery.jpg"
+            ]
+        },
+        {
+            coords: [37.2776691, 49.5733897],
+            text: "حتی درس با تو",
+            iconColor: 'orange',
+            imageLinks: [ 
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003409_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003356_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003345_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003338_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003330_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003320_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003312_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003238_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003228_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003217_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003148_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003135_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003125_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003111_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003059_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003046_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003039_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_003009_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_002939_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_002922_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_002908_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_002855_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_002841_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251105_002824_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251109_230618_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251109_230613_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Movahedin/main/Screenshot_20251109_230430_Gallery.jpg"
+            ]
+        },
+        {
+            coords: [37.2777318, 49.5807808],
+            text: "پرنسس پاییز با برگا",
+            iconColor: 'violet',
+            imageLinks: [
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Autumn-/main/Screenshot_20251109_005532_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Autumn-/main/Screenshot_20251109_005523_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Autumn-/main/Screenshot_20251109_005509_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Autumn-/main/Screenshot_20251109_005457_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Autumn-/main/Screenshot_20251109_005447_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Autumn-/main/Screenshot_20251109_005435_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Autumn-/main/Screenshot_20251109_005426_Gallery.jpg"
+            ]
+        },
+        {
+            coords: [37.2785119, 49.5871155],
+            text: "صبحونه دور و بر میدون، با تو.",
+            iconColor: 'red',
+            imageLinks: [
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_224122_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_224054_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223920_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223826_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223813_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223759_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223725_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223714_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223708_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223658_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223647_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223633_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Sobhone/main/Screenshot_20251109_223623.jpg"
+            ]
+        },
+        // مارکر: معلم و سعدی (سبز)
+        {
+            coords: [37.283066, 49.574906],
+            text: "معلم و سعدی، با تو که معشوقی",
+            iconColor: 'green',
+            imageLinks: [ 
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_023209_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_023148_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_023132_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_023121_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_023020_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_023011_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022952_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022945_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022930_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022921_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022910_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022841_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022829_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022815_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022756_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022701_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022647_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022625_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022610_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Moealem/main/Screenshot_20251111_022549_Gallery.jpg"
+            ] 
+        },
+        // مارکر: هیجان بیشتر با تو ۲ (آبی)
+        {
+            coords: [37.352783, 49.630434],
+            text: "هیجان بیشتر با تو ۲",
+            iconColor: 'blue',
+            imageLinks: [
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Chaser-bazi/main/Screenshot_20251111_154913_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Chaser-bazi/main/Screenshot_20251111_154839_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Chaser-bazi/main/Screenshot_20251111_154822_Gallery.jpg"
+            ] 
+        },
+        // مارکر: هیجان بیشتر با تو ۱ (زرد)
+        {
+            coords: [37.267504, 49.584163],
+            text: "هیجان بیشتر با تو ۱",
+            iconColor: 'yellow',
+            imageLinks: [
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Mohtasham/main/Screenshot_20251111_155602_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Mohtasham/main/Screenshot_20251111_155556_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Mohtasham/main/Screenshot_20251111_155434_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Mohtasham/main/Screenshot_20251111_154740_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Mohtasham/main/Screenshot_20251111_154730_Gallery.jpg",
+                "https://raw.githubusercontent.com/maedehgolpoor88-ux/Mohtasham/main/Screenshot_20251111_154716_Gallery.jpg"
+            ] 
+        }
+    ];
+
+    // متغیر نگهدارنده برای نگهداری مارکرها
+    const markers = [];
+
+    // ایجاد مارکرها، پاپ‌آپ‌های جذاب
+    places.forEach((place, index) => {
+        // انتخاب آیکون بر اساس نام نقطه
+        let iconToUse = defaultIcon; // پیش‌فرض قرمز (برای گلستان و صبحونه)
+        
+        // ** منطق به‌روزرسانی شده برای انتخاب آیکون **
+        const text = place.text;
+        
+        if (text === "مکانی مثل خونه‌‌ی ما" || text === "هیجان بیشتر با تو ۲") {
+            iconToUse = homeIcon; // آبی
+        } else if (text === "اردیبهشت؛ شقایق" || text === "معلم و سعدی، با تو که معشوقی") {
+            iconToUse = shaghayeghIcon; // سبز
+        } else if (text === "روزایی که کلش از آرامش بود" || text === "حتی درس با تو") {
+            iconToUse = darsIcon; // نارنجی
+        } else if (text === "بازار روز، اکثرا شبا" || text === "هیجان بیشتر با تو ۱") {
+            iconToUse = yellowIcon; // زرد
+        } else if (text === "پرنسس پاییز با برگا") {
+            iconToUse = violetIcon; // بنفش
+        } 
+        
+        // ساختار HTML پاپ‌آپ
+        let popupContent = `
+            <div class="memory-card">
+                <h4 class="card-title">${place.text}</h4>
+        `;
+
+        if (place.imageLinks && place.imageLinks.length > 0) {
+            // اگر عکس‌ها موجود بود، اولین عکس را به عنوان کاور نمایش بده
+            const firstImageLink = place.imageLinks[0];
+            
+            const cleanText = place.text.replace(/'/g, "\\'"); 
+            
+            popupContent += `
+                <img src="${firstImageLink}" alt="خاطره" class="popup-image" 
+                     onclick="openGallery(${index}, '${cleanText}')" /> 
+                <p class="click-to-view">کلیک کن تا گالری ${place.imageLinks.length} تایی رو ببینی! 🖼️</p>
+            `;
+        } else {
+            // اگه لینک عکس نبود
+            popupContent += `
+                <p class="no-image-msg">لینک عکس هنوز آماده نشده!</p>
+            `;
+        }
+        
+        popupContent += `</div>`;
+
+        // ایجاد مارکر با آیکون سفارشی
+        let marker = L.marker(place.coords, {icon: iconToUse}).addTo(map);
+        
+        // ذخیره مارکر در آرایه 
+        markers.push(marker); 
+
+        // اتصال پاپ‌آپ
+        marker.bindPopup(popupContent, {
+            className: 'custom-popup', 
+            maxWidth: 250
+        });
+    });
+
+
+    // **************************************
+    // توابع گالری Modal
+    // **************************************
+
+    const modal = document.getElementById("imageModal");
+    const modalImg = document.getElementById("modalImage");
+    const counterDisplay = document.getElementById("slideCounter");
+    let slideIndex = 1; 
+    let currentGalleryLinks = []; 
+
+    // تابعی که هنگام کلیک روی عکس در پاپ‌آپ، گالری رو باز می‌کنه
+    window.openGallery = function(placeIndex, text) {
+        currentGalleryLinks = places[placeIndex].imageLinks;
+        if (currentGalleryLinks.length === 0) return; 
+        
+        slideIndex = 1; 
+        
+        modal.style.display = "block";
+        document.getElementById("caption").innerHTML = text;
+        
+        showSlides(slideIndex); 
+    }
+
+    // بستن مودال گالری
+    window.closeModal = function() {
+        modal.style.display = "none";
+        slideIndex = 1; 
+    }
+
+    // تغییر اسلاید با دکمه‌های چپ و راست
+    window.plusSlides = function(n) {
+        showSlides(slideIndex += n);
+    }
+
+    // نمایش اسلاید مشخص
+    function showSlides(n) {
+        const len = currentGalleryLinks.length;
+        if (len === 0) return;
+        
+        // اگر از انتها رد شد، به اول برگرد
+        if (n > len) { slideIndex = 1 }
+        // اگر از ابتدا رد شد، به انتها برگرد
+        if (n < 1) { slideIndex = len } 
+        
+        // تنظیم منبع عکس
+        modalImg.src = currentGalleryLinks[slideIndex - 1];
+        
+        // به‌روزرسانی شمارنده (اگر یک عکس باشد، 1/1 نمایش داده می‌شود)
+        counterDisplay.innerHTML = slideIndex + " / " + len;
+    }
+    
+    // بستن مودال با کلید ESC
+    document.addEventListener('keydown', function(event) {
+        if (event.key === "Escape" && modal.style.display === "block") {
+            closeModal();
+        }
+    });
+
+
+    // **************************************
+    // توابع موزیک
+    // **************************************
+
+    const backgroundMusic = document.getElementById('background-music');
+    const musicToggleButton = document.getElementById('music-toggle-btn');
+    const musicIcon = document.getElementById('music-icon');
+    let hasInteracted = false; 
+
+    function playMusic() {
+        backgroundMusic.play();
+        musicIcon.textContent = '⏸'; 
+    }
+
+    function pauseMusic() {
+        backgroundMusic.pause();
+        musicIcon.textContent = '▶';
+    }
+
+    function tryInitialPlay() {
+        backgroundMusic.play().catch(error => {
+            musicIcon.textContent = '▶'; 
+        });
+    }
+
+    musicToggleButton.addEventListener('click', () => {
+        hasInteracted = true; 
+        if (backgroundMusic.paused) {
+            playMusic();
+        } else {
+            pauseMusic();
+        }
+    });
+
+    document.addEventListener('click', function() {
+        if (backgroundMusic.paused && !hasInteracted) {
+            tryInitialPlay(); 
+            hasInteracted = true;
+        }
+    });
+
+    window.addEventListener('load', tryInitialPlay);
+
+</script>
+</body>
+</html>
